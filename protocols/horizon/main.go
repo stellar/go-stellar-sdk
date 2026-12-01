@@ -581,6 +581,10 @@ type AsyncTransactionSubmissionResponse struct {
 	// Hash is a hash of the transaction which can be used to look up whether
 	// the transaction was included in the ledger.
 	Hash string `json:"hash"`
+	// InnerTransactionHash is present only for a fee-bump transaction. It is the
+	// hash of the inner transaction, which finds the transaction in the ledger
+	// whichever fee-bump transaction includes it.
+	InnerTransactionHash string `json:"inner_transaction_hash,omitempty"`
 }
 
 func (response AsyncTransactionSubmissionResponse) GetStatus() int {

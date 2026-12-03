@@ -24,6 +24,7 @@ import (
 // txProcessing is a ledger's TxProcessing array.
 type txProcessing struct {
 	arr   []byte // from the count prefix; runs past the array's end
+	base  int    // offset of arr within the LedgerCloseMetaView
 	count int
 	lcmV2 bool // elements are TransactionResultMetaV1, not TransactionResultMeta
 }
@@ -31,12 +32,12 @@ type txProcessing struct {
 func newTxProcessing[Array interface {
 	~[]byte
 	Count() (int, error)
-}](arr Array, lcmV2 bool) (txProcessing, error) {
+}](lcm xdr.LedgerCloseMetaView, arr Array, lcmV2 bool) (txProcessing, error) {
 	count, err := arr.Count()
 	if err != nil {
 		return txProcessing{}, err
 	}
-	return txProcessing{arr: arr, count: count, lcmV2: lcmV2}, nil
+	return txProcessing{arr: arr, base: cap(lcm) - cap(arr), count: count, lcmV2: lcmV2}, nil
 }
 
 // walkedTxs is what a walk kept.
@@ -93,11 +94,16 @@ func (processing txProcessing) walkTxs(presize int, keep keepFunc, keepDiagnosti
 	err := xdr.TryVoid(func() {
 		cursor := &xdrCursor{buf: processing.arr, pos: arrayCountSize}
 		for ; index < processing.count; index++ {
+			start := cursor.pos
+			var tx *LedgerTxParts
 			var stop bool
 			if processing.lcmV2 {
-				stop = reader.readTransactionResultMetaV1(cursor, index)
+				tx, stop = reader.readTransactionResultMetaV1(cursor, index)
 			} else {
-				stop = reader.readTransactionResultMeta(cursor, index)
+				tx, stop = reader.readTransactionResultMeta(cursor, index)
+			}
+			if tx != nil {
+				tx.ElemStart, tx.ElemEnd = processing.base+start, processing.base+cursor.pos
 			}
 			if stop {
 				return
@@ -111,7 +117,8 @@ func (processing txProcessing) walkTxs(presize int, keep keepFunc, keepDiagnosti
 }
 
 // readTransactionResultMeta reads an element of an LCM V0 or V1 ledger's
-// TxProcessing and returns whether keep stopped at it.
+// TxProcessing. It returns the element's LedgerTxParts, nil when keep skipped
+// it, and whether keep stopped at it.
 //
 //	struct TransactionResultMeta
 //	{
@@ -119,15 +126,15 @@ func (processing txProcessing) walkTxs(presize int, keep keepFunc, keepDiagnosti
 //	    LedgerEntryChanges feeProcessing;
 //	    TransactionMeta txApplyProcessing;
 //	};
-func (reader *txReader) readTransactionResultMeta(cursor *xdrCursor, index int) (stop bool) {
-	tx, stop := reader.readResult(cursor, index) // result
-	skip[xdr.LedgerEntryChangesView](cursor)     // feeProcessing
-	reader.readTxApplyProcessing(cursor, tx)     // txApplyProcessing
-	return stop
+func (reader *txReader) readTransactionResultMeta(cursor *xdrCursor, index int) (tx *LedgerTxParts, stop bool) {
+	tx, stop = reader.readResult(cursor, index) // result
+	skip[xdr.LedgerEntryChangesView](cursor)    // feeProcessing
+	reader.readTxApplyProcessing(cursor, tx)    // txApplyProcessing
+	return tx, stop
 }
 
 // readTransactionResultMetaV1 reads an element of an LCM V2 ledger's
-// TxProcessing and returns whether keep stopped at it.
+// TxProcessing, returning as readTransactionResultMeta does.
 //
 //	struct TransactionResultMetaV1
 //	{
@@ -137,13 +144,13 @@ func (reader *txReader) readTransactionResultMeta(cursor *xdrCursor, index int) 
 //	    TransactionMeta txApplyProcessing;
 //	    LedgerEntryChanges postTxApplyFeeProcessing;
 //	};
-func (reader *txReader) readTransactionResultMetaV1(cursor *xdrCursor, index int) (stop bool) {
-	skip[xdr.ExtensionPointView](cursor)         // ext
-	tx, stop := reader.readResult(cursor, index) // result
-	skip[xdr.LedgerEntryChangesView](cursor)     // feeProcessing
-	reader.readTxApplyProcessing(cursor, tx)     // txApplyProcessing
-	skip[xdr.LedgerEntryChangesView](cursor)     // postTxApplyFeeProcessing
-	return stop
+func (reader *txReader) readTransactionResultMetaV1(cursor *xdrCursor, index int) (tx *LedgerTxParts, stop bool) {
+	skip[xdr.ExtensionPointView](cursor)        // ext
+	tx, stop = reader.readResult(cursor, index) // result
+	skip[xdr.LedgerEntryChangesView](cursor)    // feeProcessing
+	reader.readTxApplyProcessing(cursor, tx)    // txApplyProcessing
+	skip[xdr.LedgerEntryChangesView](cursor)    // postTxApplyFeeProcessing
+	return tx, stop
 }
 
 // readResult reads an element's TransactionResultPair and asks keep about the

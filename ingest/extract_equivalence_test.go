@@ -367,7 +367,11 @@ func TestExtractors_MatchGeneratedAccessorReference(t *testing.T) {
 }
 
 func TestExtractors_MatchGeneratedAccessorReference_RealLedger(t *testing.T) {
-	raw, err := os.ReadFile("../xdr/testdata/ledger_58752000.bin")
-	require.NoError(t, err)
-	assertLedgerMatchesReference(t, raw, network.PublicNetworkPassphrase)
+	for _, name := range []string{"ledger_58752000", "ledger_65800036"} {
+		t.Run(name, func(t *testing.T) {
+			raw, err := os.ReadFile("../xdr/testdata/" + name + ".bin")
+			require.NoError(t, err)
+			assertLedgerMatchesReference(t, raw, network.PublicNetworkPassphrase)
+		})
+	}
 }

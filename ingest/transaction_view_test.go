@@ -216,6 +216,11 @@ func assertMatchesReader(t *testing.T, want LedgerTransaction, got LedgerTransac
 	assert.Equal(t, int32(want.Index), got.ApplicationOrder, ctx("ApplicationOrder"))
 	assert.Equal(t, want.Envelope.Type == xdr.EnvelopeTypeEnvelopeTypeTxFeeBump, got.FeeBump, ctx("FeeBump"))
 	assert.Equal(t, want.Result.Result.Successful(), got.Successful, ctx("Successful"))
+	var wantInner [32]byte
+	if pair, ok := want.Result.Result.Result.GetInnerResultPair(); ok {
+		wantInner = pair.TransactionHash
+	}
+	assert.Equal(t, wantInner, got.InnerHash, ctx("InnerHash"))
 
 	wantEnv, err := want.Envelope.MarshalBinary()
 	require.NoError(t, err)
@@ -600,6 +605,8 @@ func TestLedgerTransactionViewByHash_FeeBumpInnerHash(t *testing.T) {
 
 	assert.Equal(t, byOuter.ApplicationOrder, byInner.ApplicationOrder, "both hashes must resolve the same tx")
 	assert.True(t, byInner.FeeBump)
+	assert.Equal(t, innerHash, xdr.Hash(byOuter.InnerHash), "outer-hash lookup must report the inner hash")
+	assert.Equal(t, innerHash, xdr.Hash(byInner.InnerHash), "inner-hash lookup must report the inner hash")
 	assert.Equal(t, byOuter.Envelope, byInner.Envelope, "inner-hash match must pair the same (outer-keyed) envelope")
 
 	// A non-fee-bump tx has no inner hash: nothing else matches by accident.

@@ -234,6 +234,18 @@ func TestTransactionUnmarshalJSON(t *testing.T) {
 	assert.Equal(t, int64(3000000000), parsedFeesAsInts.FeeCharged)
 }
 
+func TestAsyncTransactionSubmissionResponseJSON(t *testing.T) {
+	var response AsyncTransactionSubmissionResponse
+	err := json.Unmarshal([]byte(`{"tx_status": "PENDING", "hash": "ab", "inner_transaction_hash": "cd"}`), &response)
+	assert.NoError(t, err)
+	assert.Equal(t, AsyncTransactionSubmissionResponse{TxStatus: "PENDING", Hash: "ab", InnerTransactionHash: "cd"}, response)
+
+	// The inner transaction hash is omitted for a transaction that is not a fee bump.
+	marshaled, err := json.Marshal(AsyncTransactionSubmissionResponse{TxStatus: "PENDING", Hash: "ab"})
+	assert.NoError(t, err)
+	assert.JSONEq(t, `{"tx_status": "PENDING", "hash": "ab"}`, string(marshaled))
+}
+
 func TestTradeAggregation_PagingToken(t *testing.T) {
 	ta := TradeAggregation{Timestamp: 64}
 	assert.Equal(t, "64", ta.PagingToken())

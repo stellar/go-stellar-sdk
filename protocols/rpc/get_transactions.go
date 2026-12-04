@@ -42,15 +42,23 @@ type Events struct {
 type TransactionDetails struct {
 	// Status is one of: TransactionSuccess, TransactionFailed, TransactionNotFound.
 	Status string `json:"status"`
-	// TransactionHash is the hex encoded hash of the transaction. Note that for
-	// fee-bump transaction this will be the hash of the fee-bump transaction
-	// instead of the inner transaction hash.
+	// TransactionHash is the hex encoded hash of the transaction. In
+	// getTransaction it is the hash in the request, which for a fee-bump can be
+	// the inner or the fee-bump hash. In getTransactions it is the fee-bump hash
+	// for a fee-bump. Use FeeBumpTransactionHash and InnerTransactionHash to
+	// get both hashes of a fee-bump.
 	TransactionHash string `json:"txHash"`
 	// ApplicationOrder is the index of the transaction among all the
 	// transactions for that ledger.
 	ApplicationOrder int32 `json:"applicationOrder"`
 	// FeeBump indicates whether the transaction is a feebump transaction
 	FeeBump bool `json:"feeBump"`
+	// FeeBumpTransactionHash is the hex encoded hash of the fee-bump envelope
+	// that the ledger applied. It is set only when FeeBump is true.
+	FeeBumpTransactionHash string `json:"feeBumpTxHash,omitempty"`
+	// InnerTransactionHash is the hex encoded hash of the inner transaction of
+	// a fee-bump. It is set only when FeeBump is true.
+	InnerTransactionHash string `json:"innerTxHash,omitempty"`
 	// EnvelopeXDR is the TransactionEnvelope XDR value.
 	EnvelopeXDR  string          `json:"envelopeXdr,omitempty"`
 	EnvelopeJSON json.RawMessage `json:"envelopeJson,omitempty"`

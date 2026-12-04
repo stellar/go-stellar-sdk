@@ -19,6 +19,7 @@ Official project releases may be found here: https://github.com/stellar/go-stell
 * The module requires Go 1.26 (`go 1.26.0`), because `golang.org/x/net` v0.60.0 requires it. That version fixes vulnerabilities govulncheck reports in v0.58.0. Go 1.25 is no longer supported
 
 ### New Features
+* protocols/rpc: Add `FeeBumpTransactionHash` (`feeBumpTxHash`) and `InnerTransactionHash` (`innerTxHash`) to `TransactionDetails`, so `getTransaction` and `getTransactions` responses name both hashes of a fee-bump transaction. Both fields are empty when `FeeBump` is false. In `getTransaction`, `txHash` is the hash in the request, so a lookup by the inner hash now also gives the hash of the applied fee-bump
 * protocols/rpc: Add `Methods`, `Limits` and `Retention` to `GetVersionInfoResponse`: the methods a server serves, its request limits and the ledgers it keeps. Each field is nil for a server that does not report it. Pass a reported limit to the matching request validator, such as `GetLedgersRequest.Validate` or `QueryEventsRequest.Valid` ([#6061](https://github.com/stellar/go-stellar-sdk/pull/6061))
 * ingest/ledgerbackend: Add `BufferedStorageBackendConfig.Validate`, which runs the checks `NewBufferedStorageBackend` makes, so an application can reject a bad configuration when it loads it ([#6040](https://github.com/stellar/go-stellar-sdk/pull/6040))
 

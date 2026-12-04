@@ -57,7 +57,9 @@ type TransactionDetails struct {
 	// that the ledger applied. It is set only when FeeBump is true.
 	FeeBumpTransactionHash string `json:"feeBumpTxHash,omitempty"`
 	// InnerTransactionHash is the hex encoded hash of the inner transaction of
-	// a fee-bump. It is set only when FeeBump is true.
+	// a fee-bump. It is empty unless the result code is
+	// txFEE_BUMP_INNER_SUCCESS or txFEE_BUMP_INNER_FAILED, so a fee-bump can
+	// have FeeBump true and no InnerTransactionHash.
 	InnerTransactionHash string `json:"innerTxHash,omitempty"`
 	// EnvelopeXDR is the TransactionEnvelope XDR value.
 	EnvelopeXDR  string          `json:"envelopeXdr,omitempty"`

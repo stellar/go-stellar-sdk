@@ -20,6 +20,7 @@ import (
 // LedgerTransaction.GetTransactionEvents.
 type LedgerTransactionView struct {
 	Hash              [32]byte
+	InnerHash         [32]byte                   // inner tx hash of a fee-bump; zero when the result has no inner result pair
 	ApplicationOrder  int32                      // 1-based apply order within the ledger
 	FeeBump           bool                       // envelope type is TX_FEE_BUMP
 	Successful        bool                       // result code is txSUCCESS / txFEE_BUMP_INNER_SUCCESS
@@ -173,6 +174,7 @@ func transactionView(
 	metaV3 := metaVersion == 3 //nolint:mnd // TransactionMeta version
 	return LedgerTransactionView{
 		Hash:              part.Hash,
+		InnerHash:         part.InnerHash,
 		ApplicationOrder:  int32(applyIdx) + 1, //nolint:gosec // apply index fits int32
 		FeeBump:           env.typ == xdr.EnvelopeTypeEnvelopeTypeTxFeeBump,
 		Successful:        successful,

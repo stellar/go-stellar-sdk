@@ -1065,3 +1065,20 @@ func TestEventMatcher(t *testing.T) {
 	_, err := NewEventMatcher([]EventFilter{{EventType: EventTypeSet{EventTypeDiagnostic: nil}}})
 	require.Error(t, err)
 }
+
+// TestEventInfoInnerTxHashJSON tests the JSON name of the inner transaction
+// hash and that it is left out when empty.
+func TestEventInfoInnerTxHashJSON(t *testing.T) {
+	plain, err := json.Marshal(EventInfo{TransactionHash: "aa"})
+	require.NoError(t, err)
+	assert.NotContains(t, string(plain), "innerTxHash")
+
+	feeBump := EventInfo{TransactionHash: "bb", InnerTransactionHash: "cc"}
+	encoded, err := json.Marshal(feeBump)
+	require.NoError(t, err)
+	assert.Contains(t, string(encoded), `"innerTxHash":"cc"`)
+
+	var decoded EventInfo
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.Equal(t, feeBump, decoded)
+}

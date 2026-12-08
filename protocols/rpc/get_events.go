@@ -32,6 +32,10 @@ type EventInfo struct {
 	OpIndex         uint32 `json:"operationIndex"`
 	TxIndex         uint32 `json:"transactionIndex"`
 	TransactionHash string `json:"txHash"`
+	// InnerTransactionHash is the inner transaction hash of a fee-bump. It is
+	// empty unless the result code is txFEE_BUMP_INNER_SUCCESS or
+	// txFEE_BUMP_INNER_FAILED.
+	InnerTransactionHash string `json:"innerTxHash,omitempty"`
 
 	// TopicXDR is a base64-encoded list of ScVals
 	TopicXDR  []string          `json:"topic,omitempty"`

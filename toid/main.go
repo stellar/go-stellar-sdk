@@ -2,6 +2,7 @@ package toid
 
 import (
 	"fmt"
+	"math"
 )
 
 // ID represents the total order of Ledgers, Transactions and
@@ -96,6 +97,10 @@ func LedgerRangeInclusive(from, to int32) (int64, int64, error) {
 
 	if from <= 0 || to <= 0 {
 		return 0, 0, fmt.Errorf("invalid range: from or to negative")
+	}
+
+	if to == math.MaxInt32 {
+		return 0, 0, fmt.Errorf("invalid range: to overflows int32")
 	}
 
 	var toidFrom, toidTo int64

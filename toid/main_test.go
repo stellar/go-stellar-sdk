@@ -179,3 +179,10 @@ func TestLedgerRangeInclusive(t *testing.T) {
 	_, _, err = LedgerRangeInclusive(-3, -5)
 	assert.Error(t, err)
 }
+
+func TestLedgerRangeInclusiveMaxInt32(t *testing.T) {
+	_, _, err := LedgerRangeInclusive(1, math.MaxInt32)
+	if err == nil {
+		t.Fatal("expected error for to == math.MaxInt32, got nil")
+	}
+}

@@ -18,6 +18,9 @@ Official project releases may be found here: https://github.com/stellar/go-stell
 * ingest: the zero-copy view extractors (**experimental**) return events as element views instead of raw bytes, and `EventsFromTxParts` is removed, since `ExtractLedgerTxParts` fills each transaction's events; see the [ingest changelog](./ingest/CHANGELOG.md) ([#6013](https://github.com/stellar/go-stellar-sdk/pull/6013))
 * The module requires Go 1.26 (`go 1.26.0`), because `golang.org/x/net` v0.60.0 requires it. That version fixes vulnerabilities govulncheck reports in v0.58.0. Go 1.25 is no longer supported
 
+### Security Fixes
+* go.mod: Bumped `github.com/valyala/fasthttp` to v1.70.0 and `github.com/go-jose/go-jose/v4` to v4.1.6, which fix vulnerabilities that govulncheck and Dependabot report. The `toolchain` directive is now go1.26.12, which fixes standard-library vulnerabilities. The module still requires `go 1.26.0` ([#6073](https://github.com/stellar/go-stellar-sdk/pull/6073))
+
 ### New Features
 * protocols/rpc: Add `InnerTransactionHash` (`innerTxHash`) to `EventInfo`: the hash of the inner transaction when the event comes from a fee-bump, whose `txHash` is the fee-bump hash. It is empty unless the result code is `txFEE_BUMP_INNER_SUCCESS` or `txFEE_BUMP_INNER_FAILED`, and on servers that do not record it ([#6069](https://github.com/stellar/go-stellar-sdk/pull/6069))
 * protocols/rpc: Add `FeeBumpTransactionHash` (`feeBumpTxHash`) and `InnerTransactionHash` (`innerTxHash`) to `TransactionDetails`, so `getTransaction` and `getTransactions` responses name both hashes of a fee-bump transaction. Both fields are empty when `FeeBump` is false. `InnerTransactionHash` is also empty unless the result code is `txFEE_BUMP_INNER_SUCCESS` or `txFEE_BUMP_INNER_FAILED` ([#6068](https://github.com/stellar/go-stellar-sdk/pull/6068))

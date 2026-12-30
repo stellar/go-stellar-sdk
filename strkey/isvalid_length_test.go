@@ -68,3 +68,17 @@ func TestIsValidRejectsNonCanonicalPayloadLength(t *testing.T) {
 		require.True(t, strkey.IsValidMuxedContractAddress(canonical))
 	})
 }
+
+// TestClaimableBalanceTypeByte uses the SEP-23 test vector for an invalid
+// claimable balance type: the first byte of the binary key is 1, not 0.
+func TestClaimableBalanceTypeByte(t *testing.T) {
+	const address = "BAAT6DBUX6J22DMZOHIEZTEQ64CVCHEDRKWZONFEUL5Q26QD7R76RGXACA"
+
+	_, err := strkey.Decode(strkey.VersionByteClaimableBalance, address)
+	require.EqualError(t, err, "invalid claimable balance type 1, expected 0")
+
+	_, _, err = strkey.DecodeAny(address)
+	require.EqualError(t, err, "invalid claimable balance type 1, expected 0")
+
+	require.False(t, strkey.IsValidClaimableBalance(address))
+}

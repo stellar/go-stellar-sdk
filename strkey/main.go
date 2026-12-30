@@ -147,7 +147,8 @@ func Decode(expected VersionByte, src string) ([]byte, error) {
 // checkPayloadLength ensures the payload has the exact length SEP-23
 // prescribes for the version byte. Every version byte except the signed
 // payload has a fixed length; a signed payload is variable-length and is
-// validated structurally instead.
+// validated structurally instead. A claimable balance must also start with a
+// known type byte, and V0 (0) is the only one.
 func checkPayloadLength(version VersionByte, payload []byte) error {
 	var expected int
 	switch version {
@@ -167,6 +168,9 @@ func checkPayloadLength(version VersionByte, payload []byte) error {
 	}
 	if len(payload) != expected {
 		return errors.Errorf("invalid payload length %d, expected %d", len(payload), expected)
+	}
+	if version == VersionByteClaimableBalance && payload[0] != 0 {
+		return errors.Errorf("invalid claimable balance type %d, expected 0", payload[0])
 	}
 	return nil
 }

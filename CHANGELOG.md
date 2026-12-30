@@ -29,6 +29,7 @@ Official project releases may be found here: https://github.com/stellar/go-stell
 
 ### Bug Fixes
 * support/http: A panic in a handler on a `NewMux` or `NewAPIMux` router gets a 500 response. chi v4's `middleware.Recoverer` panicked itself while printing the stack on the Go versions the SDK supports, so the server dropped the connection instead. chi v5's `Recoverer` also re-panics `http.ErrAbortHandler`, so `net/http` aborts the response as that panic asks, where chi v4 swallowed it and ended the response as if it were complete
+* strkey: `Decode`, `DecodeAny` and `IsValidClaimableBalance` reject a claimable balance (`B...`) whose type byte is not 0, as SEP-23 requires ([#6042](https://github.com/stellar/go-stellar-sdk/issues/6042))
 
 ## [0.9.0]
 

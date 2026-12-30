@@ -10,6 +10,7 @@ var ErrNotClawbackEvent = errors.New("event is not a valid 'clawback' event")
 type ClawbackEvent struct {
 	sacEvent
 
+	// Admin is empty for events in the CAP-0067 format, which have no admin topic.
 	Admin  string
 	From   string
 	Amount xdr.Int128Parts
@@ -26,14 +27,14 @@ func (event *ClawbackEvent) parse(topics xdr.ScVec, value xdr.ScVal) error {
 	// The clawback event format is:
 	//
 	// 	"clawback" 	Symbol
-	//  <admin>		Address
+	//  <admin>		Address (only before CAP-0067)
 	//  <from> 		Address
 	// 	<asset>		Bytes
 	//
 	// 	<amount> 	i128
 	//
 	var err error
-	event.Admin, event.From, event.Amount, err = parseBalanceChangeEvent(topics, value)
+	event.Admin, event.From, event.Amount, err = parseAdminEvent(topics, value)
 	if err != nil {
 		return ErrNotClawbackEvent
 	}

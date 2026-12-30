@@ -222,6 +222,40 @@ func TestSACClawbackEvent(t *testing.T) {
 	require.EqualValues(t, 0, clawEvent.Amount.Hi)
 }
 
+// Since CAP-0067, mint and clawback events have no admin topic.
+func TestSACMintAndClawbackEventsWithoutAdmin(t *testing.T) {
+	dropAdmin := func(event xdr.ContractEvent) xdr.ContractEvent {
+		topics := event.Body.V0.Topics
+		event.Body.V0.Topics = xdr.ScVec{topics[0], topics[2], topics[3]}
+		return event
+	}
+
+	mint := dropAdmin(GenerateEvent(EventTypeMint, "", zeroContract, randomAccount, randomAsset, big.NewInt(10000), passphrase))
+	sacEvent, err := NewStellarAssetContractEvent(&mint, passphrase)
+	require.NoError(t, err)
+	mintEvent := sacEvent.(*MintEvent)
+	require.Empty(t, mintEvent.Admin)
+	require.Equal(t, zeroContract, mintEvent.To)
+	require.EqualValues(t, 10000, mintEvent.Amount.Lo)
+
+	clawback := dropAdmin(GenerateEvent(EventTypeClawback, zeroContract, "", randomAccount, randomAsset, big.NewInt(10000), passphrase))
+	sacEvent, err = NewStellarAssetContractEvent(&clawback, passphrase)
+	require.NoError(t, err)
+	clawbackEvent := sacEvent.(*ClawbackEvent)
+	require.Empty(t, clawbackEvent.Admin)
+	require.Equal(t, zeroContract, clawbackEvent.From)
+	require.EqualValues(t, 10000, clawbackEvent.Amount.Lo)
+
+	// The address and the amount are still required.
+	mint.Body.V0.Topics[1] = makeSymbol("not an address")
+	_, err = NewStellarAssetContractEvent(&mint, passphrase)
+	require.ErrorIs(t, err, ErrNotMintEvent)
+
+	clawback.Body.V0.Data = makeSymbol("not an amount")
+	_, err = NewStellarAssetContractEvent(&clawback, passphrase)
+	require.ErrorIs(t, err, ErrNotClawbackEvent)
+}
+
 func TestSACBurnEvent(t *testing.T) {
 	xdrEvent := GenerateEvent(EventTypeBurn, randomAccount, "", "", randomAsset, big.NewInt(10000), passphrase)
 

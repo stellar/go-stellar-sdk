@@ -51,6 +51,36 @@ func parseBalanceChangeEvent(topics xdr.ScVec, value xdr.ScVal) (
 	return first, second, amount, nil
 }
 
+// parseAdminEvent extracts the admin, the affected address and the amount from
+// the topics and value of a SAC "mint" or "clawback" event. Since CAP-0067 these
+// events have no admin topic, so admin is empty for them.
+func parseAdminEvent(topics xdr.ScVec, value xdr.ScVal) (
+	admin string,
+	address string,
+	amount xdr.Int128Parts,
+	err error,
+) {
+	if len(topics) != 3 {
+		return parseBalanceChangeEvent(topics, value)
+	}
+
+	addressSc, ok := topics[1].GetAddress()
+	if !ok {
+		return "", "", amount, ErrNotBalanceChangeEvent
+	}
+	address, err = addressSc.String()
+	if err != nil {
+		return "", "", amount, errors.Wrap(err, ErrNotBalanceChangeEvent.Error())
+	}
+
+	amount, ok = eventAmount(value)
+	if !ok {
+		return "", address, amount, ErrNotBalanceChangeEvent
+	}
+
+	return "", address, amount, nil
+}
+
 // eventAmount reads the amount from SAC event data. The data is either a bare
 // i128, or (CAP-0067, and CAP-0084 for muxed contract destinations) a map
 // whose "amount" key holds the i128, alongside keys such as "to_muxed_id".
